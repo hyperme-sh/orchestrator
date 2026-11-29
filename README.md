@@ -86,3 +86,26 @@ with `schema_version: 1` and a `leases` array containing `device_id`, `lease_id`
 and `opened_here`. This explicitly prepares capacity and can open offers.
 The caller owns subsequent use and cleanup of newly opened leases. The default
 CLI continues to perform inference and return a stitched completion.
+
+## Verify an Azure runtime release
+
+The main-only **Publish the qualified runtime version to Azure** workflow
+copies an existing GHCR version tag to `acrfybercg47.azurecr.io/orchestrator`.
+Use the authorized `vX.Y.Z` and the successful `container.yml` run that recorded
+the version's source commit and TEST image digest. The workflow saves an
+attested `runtime-release-manifest.json` in its Actions artifacts.
+
+Download that manifest from the successful mirror run and verify it:
+
+```sh
+gh attestation verify runtime-release-manifest.json --repo "$(jq -r .repository runtime-release-manifest.json)" \
+  --signer-workflow "$(jq -r .repository runtime-release-manifest.json)/.github/workflows/publish-azure-runtime.yml" \
+  --source-ref refs/heads/main
+```
+
+Confirm that the manifest's `test_run_id` names a successful `container.yml`
+run for `source_sha`. For an authorized promotion, use
+`docker buildx imagetools inspect IMAGE:prod --format '{{.Manifest.Digest}}'`
+or the selected minor tag and repeat for `latest` in both registries. Each
+result must equal the signed manifest's `digest` for the promoted version.
+Deploy and pull using the selected tag.
