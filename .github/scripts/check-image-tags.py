@@ -19,6 +19,8 @@ BLOCK_KEY = re.compile(r"^[ \t]*(?:-[ \t]+)?" + YAML_KEY, re.IGNORECASE)
 YAML_ANCHOR = re.compile(r"(?<!\S)&([A-Za-z0-9_-]+)[ \t]+([^,}#]+)")
 YAML_MAP_ENTRY = re.compile(r"""^(?:[\w.-]+|"[^"]+"|'[^']+'):[ \t]""")
 YAML_ALIAS = re.compile(r"\*([A-Za-z0-9_-]+)")
+QUOTED_SCALAR = re.compile(r"""(?:'(?:[^']|'')*'|"(?:[^"\\]|\\.)*")""")
+YAML_BLOCK = re.compile(r"^[ \t]*(?:-[ \t]+)?[^:]+:[ \t]*[|>][0-9+-]*[ \t]*(?:#.*)?$")
 FLOW_KEY = re.compile(r"[{,][ \t]*" + YAML_KEY, re.IGNORECASE)
 
 
@@ -67,15 +69,29 @@ def docker_selectors(lines):
             yield number, value
 
 
+def yaml_declaration_lines(lines):
+    block_indent = None
+    for index, line in enumerate(lines):
+        content = line.lstrip()
+        if not content or content.startswith("#"):
+            continue
+        indent = len(line) - len(content)
+        if block_indent is not None and indent > block_indent:
+            continue
+        block_indent = indent if YAML_BLOCK.match(line) else None
+        yield index, line
+
+
 def yaml_selectors(lines):
     anchors = {}
-    for index, line in enumerate(lines):
-        if line.lstrip().startswith("#"):
-            continue
+    for index, line in yaml_declaration_lines(lines):
         anchors.update((match[1], match[2].strip()) for match in YAML_ANCHOR.finditer(line))
         block_match = BLOCK_KEY.match(line)
         matches = (block_match,) if block_match else ()
-        for match in chain(matches, FLOW_KEY.finditer(line)):
+        quoted = [match.span() for match in QUOTED_SCALAR.finditer(line)]
+        flow = (match for match in FLOW_KEY.finditer(line)
+                if not any(start <= match.start() < end for start, end in quoted))
+        for match in chain(matches, flow):
             key = match.group(1).lower()
             value = line[match.end():].split("#", 1)[0].strip()
             if value.startswith(("{", "[")):

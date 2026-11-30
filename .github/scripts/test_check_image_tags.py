@@ -62,6 +62,15 @@ class ImageSelectorTests(unittest.TestCase):
         )
         self.assertEqual(matching_lines("yaml_selectors", workflow), [])
 
+    def test_scalar_provenance_and_snippets_do_not_select_images(self):
+        yaml = (
+            f'x-note: "OCI sample {{image: python@{DIGEST}}}"\n'
+            "x-transcript: |\n"
+            f"  image: python@{DIGEST}\n"
+            f"services: {{api: {{image: python@{DIGEST}}}}}\n"
+        )
+        self.assertEqual(matching_lines("yaml_selectors", yaml), [4])
+
     def test_yaml_image_aliases_resolve_to_their_anchor(self):
         compose = (
             f"x-pinned: &runtime python@{DIGEST}\n"
