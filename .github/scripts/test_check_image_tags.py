@@ -57,6 +57,10 @@ class ImageSelectorTests(unittest.TestCase):
         ]
         self.assertEqual(matching_lines("yaml_selectors", "\n".join(lines)), [5, 9, 14, 17, 19, 21])
 
+    def test_workflow_without_image_selectors(self):
+        workflow = "jobs: {build: {runs-on: ubuntu-24.04, steps: [{run: echo ready}]}}"
+        self.assertEqual(list(CHECKER["yaml_selectors"]([workflow])), [])
+
     def test_workflow_container_mapping_may_record_digest_provenance(self):
         workflow = (
             "jobs:\n"

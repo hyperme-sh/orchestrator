@@ -83,7 +83,9 @@ def yaml_selectors(lines):
         input="\n".join(lines), text=True,
     )
     for document in documents.splitlines():
-        yield from json.loads(document)
+        for selection in json.loads(document):
+            if selection:
+                yield selection
 
 def main():
     files = subprocess.check_output(["git", "ls-files", "-z"], text=True).split("\0")
