@@ -1,6 +1,6 @@
 """Reject literal digest selectors in checked-in container declarations."""
 
-from itertools import chain
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -13,15 +13,22 @@ DOCKER_TRANSFER = re.compile(r"^(?:COPY|ADD)\s+(?:--\S+\s+)*?--from(?:=|\s+)([^\
 DOCKER_RUN = re.compile(r"^RUN\s+((?:--\S+\s+)+)", re.IGNORECASE)
 DOCKER_ARG = re.compile(r"^ARG\s+(\w+)=(.+)", re.IGNORECASE)
 VARIABLE = re.compile(r"\$\{?([A-Za-z_][A-Za-z0-9_]*)")
-INTERPOLATION = re.compile(r"\$\{\{.*?\}\}|\$\{[^}]*\}")
-YAML_KEY = r"""["']?(image|container|uses)["']?[ \t]*:[ \t]*"""
-BLOCK_KEY = re.compile(r"^[ \t]*(?:-[ \t]+)?" + YAML_KEY, re.IGNORECASE)
-YAML_ANCHOR = re.compile(r"(?<!\S)&([A-Za-z0-9_-]+)[ \t]+([^,}#]+)")
-YAML_MAP_ENTRY = re.compile(r"""^(?:[\w.-]+|"[^"]+"|'[^']+'):[ \t]""")
-YAML_ALIAS = re.compile(r"\*([A-Za-z0-9_-]+)")
-QUOTED_SCALAR = re.compile(r"""(?:'(?:[^']|'')*'|"(?:[^"\\]|\\.)*")""")
-YAML_BLOCK = re.compile(r"^[ \t]*(?:-[ \t]+)?[^:]+:[ \t]*[|>][0-9+-]*[ \t]*(?:#.*)?$")
-FLOW_KEY = re.compile(r"[{,][ \t]*" + YAML_KEY, re.IGNORECASE)
+# yq is included on the Ubuntu runner and resolves YAML aliases before selection.
+YAML_IMAGES = """
+explode(.) |
+[
+    (
+        .services[]?.image,
+        .jobs[]?.services[]?.image,
+        (.jobs[]?.container | select(kind == "scalar")),
+        (.jobs[]?.container | select(kind == "map") | .image),
+        ((.jobs[]?.steps[]?.uses, .runs.steps[]?.uses) |
+            select(tag == "!!str") | select(test("^docker://")))
+    )
+    | select(tag == "!!str")
+    | [(key | line), .]
+]
+"""
 
 
 def docker_instructions(lines):
@@ -69,51 +76,14 @@ def docker_selectors(lines):
             yield number, value
 
 
-def yaml_declaration_lines(lines):
-    block_indent = None
-    for index, line in enumerate(lines):
-        content = line.lstrip()
-        if not content or content.startswith("#"):
-            continue
-        indent = len(line) - len(content)
-        if block_indent is not None and indent > block_indent:
-            continue
-        block_indent = indent if YAML_BLOCK.match(line) else None
-        yield index, line
-
-
 def yaml_selectors(lines):
-    anchors = {}
-    for index, line in yaml_declaration_lines(lines):
-        anchors.update((match[1], match[2].strip()) for match in YAML_ANCHOR.finditer(line))
-        block_match = BLOCK_KEY.match(line)
-        matches = (block_match,) if block_match else ()
-        quoted = [match.span() for match in QUOTED_SCALAR.finditer(line)]
-        flow = (match for match in FLOW_KEY.finditer(line)
-                if not any(start <= match.start() < end for start, end in quoted))
-        for match in chain(matches, flow):
-            key = match.group(1).lower()
-            value = line[match.end():].split("#", 1)[0].strip()
-            if value.startswith(("{", "[")):
-                continue
-            if not value or value[0] in "|>":
-                indent = len(line) - len(line.lstrip())
-                for next_line in lines[index + 1:]:
-                    content = next_line.lstrip()
-                    if not content or content.startswith("#"):
-                        continue
-                    if len(next_line) - len(content) > indent and not YAML_MAP_ENTRY.match(content):
-                        value = content
-                    break
-            if match.re is FLOW_KEY:
-                value = INTERPOLATION.sub(lambda part: part[0].replace(",", " "), value)
-                value = value.split(",", 1)[0]
-            if alias := YAML_ALIAS.fullmatch(value.removesuffix("}").strip()):
-                value = anchors.get(alias[1], value)
-            value = value.lstrip("\"'")
-            if key != "uses" or value.startswith("docker://"):
-                yield index + 1, value
-
+    documents = subprocess.check_output(
+        ["yq", "--output-format=json", "--indent=0", "--no-doc",
+         "--yaml-fix-merge-anchor-to-spec", YAML_IMAGES, "-"],
+        input="\n".join(lines), text=True,
+    )
+    for document in documents.splitlines():
+        yield from json.loads(document)
 
 def main():
     files = subprocess.check_output(["git", "ls-files", "-z"], text=True).split("\0")

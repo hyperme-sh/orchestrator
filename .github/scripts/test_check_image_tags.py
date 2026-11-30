@@ -34,28 +34,34 @@ class ImageSelectorTests(unittest.TestCase):
     def test_yaml_selectors(self):
         lines = [
             "services:",
-            "  postgres:",
+            "  database:",
             "    image: postgres:17",
             f"    recorded_digest: {DIGEST}",
-            f"    image: ${{POSTGRES_IMAGE:-postgres:17@{DIGEST}}}",
+            f"  cache: {{image: 'redis:7@{DIGEST}'}}",
             f"    # image: postgres@{DIGEST}",
-            "  job:",
+            "jobs:",
+            "  build:",
             "    container: >-",
-            f"      'python:3.13@{DIGEST}'",
-            f"    container: {{ image: 'python:3.13@{DIGEST}', options: --init }}",
-            f"    - uses: docker://alpine@{DIGEST}",
-            "    - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567",
-            f"    image: {DIGEST}",
-            f"    container: {{ image: python:3.13, env: {{ RECORD: '{DIGEST}' }} }}",
-            "    image: ghcr.io/${{ format('{0}/{1}', github.repository_owner, 'runtime') }}@" + DIGEST,
+            f"      python:3.13@{DIGEST}",
+            "    steps:",
+            "      - name: |",
+            f"          image: alpine@{DIGEST}",
+            f"        uses: docker://alpine@{DIGEST}",
+            "      - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567",
+            "  verify:",
+            f"    container: {{image: '{DIGEST}', options: --init}}",
+            "    services:",
+            f"      postgres: {{image: 'postgres:17@{DIGEST}'}}",
+            "  expression:",
+            "    container: ghcr.io/${{ format('{0}/{1}', github.repository_owner, 'runtime') }}@" + DIGEST,
         ]
-        self.assertEqual(matching_lines("yaml_selectors", "\n".join(lines)), [5, 8, 10, 11, 13, 15])
-
+        self.assertEqual(matching_lines("yaml_selectors", "\n".join(lines)), [5, 9, 14, 17, 19, 21])
 
     def test_workflow_container_mapping_may_record_digest_provenance(self):
         workflow = (
             "jobs:\n"
             "  build:\n"
+            f"    env: {{image: 'python@{DIGEST}'}}\n"
             "    container:\n"
             f"      env: {{BASE_DIGEST: '{DIGEST}'}}\n"
             "      image: python:3.13\n"
