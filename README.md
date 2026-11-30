@@ -86,3 +86,9 @@ with `schema_version: 1` and a `leases` array containing `device_id`, `lease_id`
 and `opened_here`. This explicitly prepares capacity and can open offers.
 The caller owns subsequent use and cleanup of newly opened leases. The default
 CLI continues to perform inference and return a stitched completion.
+
+## Container image selection
+
+Container builds and CI select images by version or channel tag. CI checks
+Dockerfiles, Compose files, and workflow image declarations for digest selectors.
+A resolved digest may be recorded as provenance.
