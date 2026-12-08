@@ -3,7 +3,9 @@ COPY --from=ghcr.io/astral-sh/uv:0.11.26 /uv /usr/local/bin/uv
 WORKDIR /app
 COPY pyproject.toml uv.lock LICENSE NOTICE ./
 COPY src src
-RUN uv sync --frozen --no-dev --no-editable
+RUN uv sync --frozen --no-dev --no-build --no-install-project \
+    && uv build --wheel --no-sources --out-dir /tmp/orchestrator-wheel \
+    && uv pip install --python .venv/bin/python --no-index --no-build --no-deps /tmp/orchestrator-wheel/*.whl
 FROM python:3.15-alpine
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
