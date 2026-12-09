@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 TEST_API = "https://api.test.hyperme.sh"
@@ -62,7 +63,7 @@ def api_url(api_base: str, path: str) -> str:
 
 
 def _wait_ok(value: float) -> bool:
-    return value >= 0 and value == value and value != float("inf")
+    return value >= 0 and math.isfinite(value)
 
 
 def resolve_ticket_wait_s(*, flag: float | None, env: str | None) -> float:
