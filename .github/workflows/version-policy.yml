@@ -22,7 +22,7 @@ jobs:
           if [[ -n "$BASE_SHA" ]]; then
             [[ "$BASE_SHA" =~ ^[a-f0-9]{40}$ ]]
             git show --end-of-options "$BASE_SHA:pyproject.toml" |
-              python3 scripts/check-version-policy.py --base-package /dev/stdin
+              python3 scripts/check-version-policy.py --compare-base-pyproject
           else
             python3 scripts/check-version-policy.py
           fi

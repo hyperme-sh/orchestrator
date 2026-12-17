@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Offline owner-authorized version freeze; no prior release is required."""
-import argparse,json,os,pathlib,re,subprocess,tomllib
+import argparse,json,os,pathlib,re,subprocess,sys,tomllib
 
-def check(root, base_package=None):
+def check(root, base_package_bytes=None):
     policy=json.loads((root/'.github/version-policy.json').read_text())
     if policy.get('schema') != 1:
         raise ValueError('Unsupported version policy schema')
@@ -26,8 +26,9 @@ def check(root, base_package=None):
     package_version=policy['versions']['pyproject.toml']
     if package_version.rsplit('.', 1)[0] != release_line:
         raise ValueError('pyproject major.minor must match VERSION')
-    if base_package is not None:
-        previous = tomllib.loads(base_package.read())['project']['version']
+    if base_package_bytes is not None:
+        base_text = base_package_bytes.decode() if isinstance(base_package_bytes, bytes) else base_package_bytes
+        previous = tomllib.loads(base_text)['project']['version']
         current = policy['versions']['pyproject.toml']
         if previous != current and previous.split('.')[:2] == current.split('.')[:2]:
             raise ValueError('Release patch versions are allocated on main; change only major or minor in a PR')
@@ -45,11 +46,11 @@ def check(root, base_package=None):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root',type=pathlib.Path,default=pathlib.Path(__file__).resolve().parents[1])
-    parser.add_argument('--base-package', type=argparse.FileType('rb'), metavar='FILE')
+    parser.add_argument('--compare-base-pyproject', action='store_true',
+                        help='Read the pull-request base pyproject.toml from stdin')
     args=parser.parse_args()
-    try:
-        check(args.root, args.base_package)
-    finally:
-        if args.base_package is not None:
-            args.base_package.close()
+    base_bytes = sys.stdin.buffer.read() if args.compare_base_pyproject else None
+    if args.compare_base_pyproject and not base_bytes:
+        raise ValueError('Expected base pyproject.toml bytes on stdin')
+    check(args.root, base_bytes)
     print('Frozen pre-0.24.0 versions verified; no release baseline or publication required.')
