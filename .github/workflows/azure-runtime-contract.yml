@@ -4,14 +4,20 @@ on:
   pull_request:
     paths:
       - '.github/workflows/*'
+      - 'scripts/allocate-release-version.py'
+      - 'scripts/mirror-runtime.sh'
+      - 'scripts/publish-runtime.sh'
       - 'scripts/test-azure-runtime.py'
-      - 'scripts/publish-test*'
+      - 'scripts/test-image-publication.py'
   push:
     branches: [main]
     paths:
       - '.github/workflows/*'
+      - 'scripts/allocate-release-version.py'
+      - 'scripts/mirror-runtime.sh'
+      - 'scripts/publish-runtime.sh'
       - 'scripts/test-azure-runtime.py'
-      - 'scripts/publish-test*'
+      - 'scripts/test-image-publication.py'
 
 permissions:
   contents: read
@@ -24,3 +30,4 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 scripts/test-azure-runtime.py
+      - run: python3 scripts/test-image-publication.py

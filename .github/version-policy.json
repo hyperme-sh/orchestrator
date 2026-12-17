@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "versions": {
+    "VERSION": "0.1",
     "pyproject.toml": "0.1.0"
   },
   "restorations": [

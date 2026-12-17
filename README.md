@@ -67,11 +67,12 @@ Workers use GitHub-hosted Ubuntu.
 
 ## Container distribution
 
-Merged main publishes `ghcr.io/hyperme-sh/hypermesh-orchestrator/runtime:test`.
-Use the moving TEST channel; no deployed version or digest pin is required.
-PR checks use read-only permissions and mocked HTTP. Jobs use GitHub-hosted Ubuntu. No Actions archives,
-package bundles or release tags are published. Temporary package files are used
-only for validation. Runtime configuration and keys are supplied at invocation.
+Each merge to `main` allocates the next `vX.Y.Z` tag for the checked-in `VERSION`
+release line and publishes `ghcr.io/hyperme-sh/hypermesh-orchestrator/runtime` at
+that tag and at `latest`. The same digest is mirrored to the shared Azure release
+registry. PR checks use read-only permissions and mocked HTTP. Jobs use
+GitHub-hosted Ubuntu. No Actions archives or package bundles are published.
+Runtime configuration and keys are supplied at invocation.
 
 ### Lease client
 
@@ -86,29 +87,6 @@ with `schema_version: 1` and a `leases` array containing `device_id`, `lease_id`
 and `opened_here`. This explicitly prepares capacity and can open offers.
 The caller owns subsequent use and cleanup of newly opened leases. The default
 CLI continues to perform inference and return a stitched completion.
-
-## Verify an Azure runtime release
-
-The main-only **Publish the qualified runtime version to Azure** workflow
-publishes the qualified image under the authorized `vX.Y.Z` in the release
-registry. Supply the successful main `container.yml` run that qualified the version.
-The publisher records the attested manifest in its successful run summary.
-
-Decode the base64 value labeled `ACR manifest base64` in that summary:
-
-```sh
-printf '%s' "$MANIFEST_BASE64" | base64 -d > runtime-release-manifest.json
-gh attestation verify runtime-release-manifest.json --repo hyperme-sh/orchestrator \
-  --signer-workflow hyperme-sh/orchestrator/.github/workflows/publish-azure-runtime.yml \
-  --source-ref refs/heads/main
-```
-
-Confirm that the manifest's `test_run_id` names a successful `container.yml`
-run for `source_sha`. For an authorized promotion, use
-`docker buildx imagetools inspect IMAGE:prod --format '{{printf "%s" .Manifest.Digest}}'`
-or the selected minor tag and repeat for `latest` in both registries. Each
-result must equal the signed manifest's `digest` for the promoted version.
-Deploy and pull using the selected tag.
 
 ## Container image selection
 
