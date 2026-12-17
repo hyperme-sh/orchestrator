@@ -25,7 +25,7 @@ dev = [
 packages = ["src/hypermesh_orchestrator"]
 
 [tool.hatch.build.targets.sdist]
-include = ["LICENSE", "NOTICE", "docs", "src", "tests", "scripts", "README.md", "AGENTS.md", "edge-routes.json", "pyproject.toml", "uv.lock"]
+include = ["LICENSE", "NOTICE", "VERSION", "docs", "src", "tests", "scripts", "README.md", "AGENTS.md", "edge-routes.json", "pyproject.toml", "uv.lock"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

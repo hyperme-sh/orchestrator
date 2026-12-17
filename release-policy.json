@@ -4,6 +4,7 @@
   "component": "hypermesh-orchestrator",
   "line": "0.1",
   "version_files": [
+    "VERSION",
     "pyproject.toml"
   ]
 }

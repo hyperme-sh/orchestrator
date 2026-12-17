@@ -1,5 +1,5 @@
 FROM python:3.15-alpine AS build
-COPY --from=ghcr.io/astral-sh/uv:0.11.26 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.17 /uv /usr/local/bin/uv
 WORKDIR /app
 COPY pyproject.toml uv.lock LICENSE NOTICE ./
 COPY src src

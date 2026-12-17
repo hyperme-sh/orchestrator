@@ -1,9 +1,11 @@
 # Release policy
 
-The current source package version is declared in pyproject.toml (0.1.0).
-Apache-2.0 LICENSE and NOTICE ship with the source and runtime container.
-Historical tags, releases and qualification records remain intact; they do not
-require every subsequent development checkout to reproduce an old archive.
+The checked-in release line is in `VERSION` (`0.1`) and the source package version is
+declared in `pyproject.toml` (`0.1.0`). Patch versions are allocated on merge to
+`main`; pull requests change only major or minor. Apache-2.0 LICENSE and NOTICE ship
+with the source and runtime container. Historical tags and qualification records
+remain intact; they do not require every subsequent development checkout to reproduce
+an old archive.
 
 ## Validation and distribution
 
@@ -11,26 +13,24 @@ Package CI validates source, installed wheel and rebuilt source archive with
 mocked HTTP. Development needs no previous stable release. A selected candidate
 must match its declared build; never fabricate baseline identities or hashes.
 
-Merged main builds/checks the CLI container and publishes the moving GHCR
-`runtime:test` channel. PR checks are read-only. All jobs use GitHub-hosted Ubuntu. The publisher verifies the built image and skips
-superseded main revisions. Keys are runtime environment configuration, never
-baked into the image. No package bundles, Actions uploads or test-release tags
-are published. Temporary package builds are discarded after validation.
+Each merge to `main` allocates git tag `vMAJOR.MINOR.(N+1)` for the checked-in
+release line, builds the CLI runtime image, and publishes `:vX.Y.Z` and `:latest`
+to GHCR and the shared Azure release registry in one workflow run. PR checks are
+read-only. All jobs use GitHub-hosted Ubuntu. Keys are runtime environment
+configuration, never baked into the image. No package bundles, Actions uploads or
+test-release tags are published. Temporary package builds are discarded after
+validation.
 
-TEST consumers follow the moving channel without version/digest pins or matching
-peer-build requirements. Source/image identity checks are diagnostics, not
-service pins. Integration/e2e stays in scheduled CI; failed nightly runs become
-new issues rather than preventing completion of implemented PRs.
+Integration/e2e stays in scheduled CI; failed nightly runs become new issues rather
+than preventing completion of implemented PRs.
 
 ## Production and permissions
 
-No automatic stable publication is configured. Production promotion, manual
-tags/releases and package-version changes require explicit authorization for
-their specific targets. TEST publication is not production acceptance. Preserve
-historical release records and never substitute test output for a stable baseline.
-Do not add human approval gates, required reviewers or branch protections unless
-explicitly requested; use automated checks and advisory review.
+Production promotion and package-version line changes require explicit authorization
+for their specific targets. Preserve historical release records. Do not add human
+approval gates, required reviewers or branch protections unless explicitly requested;
+use automated checks and advisory review.
 
 Public-source checks scan a disposable exact-tree single-commit copy. They do not
-rewrite remote history, publish a snapshot or change repository visibility.
-Private hosted-network and business details belong in the private operator docs.
+rewrite remote history, publish a snapshot or change repository visibility. Private
+hosted-network and business details belong in the private operator docs.

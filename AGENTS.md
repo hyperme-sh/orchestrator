@@ -22,7 +22,7 @@ nightly failures become new issues, not completion gates.
 
 Jobs use GitHub-hosted `ubuntu-24.04`. Public PRs must not reach
 private runners or receive publication credentials. PR validation is read-only.
-Only validated merged-main container builds may update the GHCR TEST channel.
+Only validated merged-main container builds may publish release runtime images.
 No artifact uploads, package bundles or test-release tags. Keep credentials out
 of builds and expose the registry token only to the publication step.
 
