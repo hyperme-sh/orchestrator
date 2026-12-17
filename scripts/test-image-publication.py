@@ -6,7 +6,8 @@ import tempfile
 
 root = Path(__file__).resolve().parents[1]
 lines = (root / 'scripts/publish-runtime.sh').read_text().splitlines()
-latest_block = '\n'.join(lines[22:27]) + '\n'
+start = next(index for index, line in enumerate(lines) if line.startswith('descendants='))
+latest_block = '\n'.join(lines[start:start + 5]) + '\n'
 
 mock = r'''
 git() {
