@@ -27,7 +27,7 @@ def check(root, base_package=None):
     if package_version.rsplit('.', 1)[0] != release_line:
         raise ValueError('pyproject major.minor must match VERSION')
     if base_package is not None:
-        previous = tomllib.loads(base_package.read_text())['project']['version']
+        previous = tomllib.loads(base_package.read())['project']['version']
         current = policy['versions']['pyproject.toml']
         if previous != current and previous.split('.')[:2] == current.split('.')[:2]:
             raise ValueError('Release patch versions are allocated on main; change only major or minor in a PR')
@@ -45,7 +45,11 @@ def check(root, base_package=None):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root',type=pathlib.Path,default=pathlib.Path(__file__).resolve().parents[1])
-    parser.add_argument('--base-package', type=pathlib.Path)
+    parser.add_argument('--base-package', type=argparse.FileType('rb'), metavar='FILE')
     args=parser.parse_args()
-    check(args.root, args.base_package)
+    try:
+        check(args.root, args.base_package)
+    finally:
+        if args.base_package is not None:
+            args.base_package.close()
     print('Frozen pre-0.24.0 versions verified; no release baseline or publication required.')
