@@ -13,11 +13,16 @@ manifest_digest() {
   docker buildx imagetools inspect "$1" --format '{{.Manifest.Digest}}'
 }
 
-if [[ -z "$digest" ]]; then
+if [[ -n "$digest" ]]; then
+  bash scripts/verify-runtime-revision.sh "$version" "$GITHUB_SHA"
+else
   docker tag "$BUILT_REF" "$version"
   docker push "$version"
   digest=$(manifest_digest "$version")
-  [[ "$digest" == "$BUILT_ID" ]]
+  docker pull "$version"
+  [[ "$(docker image inspect "$version" --format '{{.Id}}')" == "$BUILT_ID" ]]
+  [[ "$(docker image inspect "$version" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" == "$GITHUB_SHA" ]]
+  docker image rm "$version" >/dev/null 2>&1 || true
 fi
 [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ && "$(manifest_digest "$version")" == "$digest" ]]
 descendants=$(git tag --contains "$GITHUB_SHA" --list 'v*')

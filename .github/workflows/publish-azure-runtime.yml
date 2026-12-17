@@ -45,12 +45,21 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: '0.13.17'
+          python-version: '3.13'
+      - name: Validate source and package contracts
+        run: bash scripts/check-package.sh
       - name: Find any version published by an earlier attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           source="ghcr.io/hyperme-sh/hypermesh-orchestrator/runtime:$VERSION_TAG"
           if digest=$(docker buildx imagetools inspect "$source" --format '{{.Manifest.Digest}}' 2>"$RUNNER_TEMP/manifest.err"); then
             [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+            bash scripts/verify-runtime-revision.sh "$source" "$GITHUB_SHA"
             printf 'EXISTING_DIGEST=%s\n' "$digest" >> "$GITHUB_ENV"
           elif ! grep -Fxq -e "ERROR: $source: not found" -e "ERROR: manifest unknown" -e "manifest unknown" "$RUNNER_TEMP/manifest.err"; then
             cat "$RUNNER_TEMP/manifest.err" >&2

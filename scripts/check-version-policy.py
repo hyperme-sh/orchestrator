@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Offline owner-authorized version freeze; no prior release is required."""
-import argparse,json,os,pathlib,re,subprocess,sys,tomllib
+import argparse,json,pathlib,re,subprocess,sys,tomllib
 
 def check(root, base_package_bytes=None):
     policy=json.loads((root/'.github/version-policy.json').read_text())
