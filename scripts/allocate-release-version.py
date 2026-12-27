@@ -8,7 +8,6 @@ import tomllib
 
 
 VERSION = re.compile(r'v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)')
-RELEASE_LINE = re.compile(r'0\.\d+')
 
 
 def git_tags(*arguments):
@@ -16,7 +15,7 @@ def git_tags(*arguments):
 
 
 def select_version(release_line, tags, at_commit):
-    if not RELEASE_LINE.fullmatch(release_line):
+    if not VERSION.fullmatch(f'v{release_line}.0'):
         raise ValueError('Expected a numeric MAJOR.MINOR release line')
     prefix = f'v{release_line}.'
     versions = {tag: int(tag.rsplit('.', 1)[1]) for tag in tags
