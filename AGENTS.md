@@ -28,7 +28,7 @@ of builds and expose the registry token only to the publication step.
 
 ## Version and publication authority
 
-Versions continue to advance below 0.24. Coordinate the move to 0.24 once
+Coordinate the move to 0.24 once
 v0 is stable in production, then aim to align service major and minor versions.
 
 Manual tags/releases and production promotion need authorization for the specific
