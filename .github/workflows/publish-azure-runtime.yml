@@ -36,8 +36,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-    outputs:
-      digest: ${{ steps.publish.outputs.digest }}
     env:
       VERSION_TAG: ${{ needs.tag.outputs.version }}
     steps:
@@ -57,16 +55,15 @@ jobs:
         run: |
           set -euo pipefail
           source="ghcr.io/hyperme-sh/hypermesh-orchestrator/runtime:$VERSION_TAG"
-          if digest=$(docker buildx imagetools inspect "$source" --format '{{.Manifest.Digest}}' 2>"$RUNNER_TEMP/manifest.err"); then
-            [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          if docker buildx imagetools inspect "$source" --raw >/dev/null 2>"$RUNNER_TEMP/manifest.err"; then
             bash scripts/verify-runtime-revision.sh "$source" "$GITHUB_SHA"
-            printf 'EXISTING_DIGEST=%s\n' "$digest" >> "$GITHUB_ENV"
+            echo EXISTING_VERSION=true >> "$GITHUB_ENV"
           elif ! grep -Fxq -e "ERROR: $source: not found" -e "ERROR: manifest unknown" -e "manifest unknown" "$RUNNER_TEMP/manifest.err"; then
             cat "$RUNNER_TEMP/manifest.err" >&2
             exit 1
           fi
       - name: Build and check the runtime container
-        if: env.EXISTING_DIGEST == ''
+        if: env.EXISTING_VERSION == ''
         run: bash scripts/check-runtime-image.sh --build-only
       - name: Push and verify the runtime tags
         id: publish
@@ -88,4 +85,3 @@ jobs:
     uses: ./.github/workflows/publish-azure-runtime-image.yml
     with:
       version: ${{ needs.tag.outputs.version }}
-      digest: ${{ needs.ghcr.outputs.digest }}
