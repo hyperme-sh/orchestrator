@@ -34,3 +34,7 @@ use automated checks and advisory review.
 Public-source checks scan a disposable exact-tree single-commit copy. They do not
 rewrite remote history, publish a snapshot or change repository visibility. Private
 hosted-network and business details belong in the private operator docs.
+
+The publisher and mirror use the Git version tag directly. A retry keeps a
+published version and updates latest only for the current main revision.
+Missing or differing image digests do not prevent publication.
