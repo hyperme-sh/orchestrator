@@ -26,8 +26,7 @@ than preventing completion of implemented PRs.
 
 ## Production and permissions
 
-Production promotion and package-version line changes require explicit authorization
-for their specific targets. Preserve historical release records. Do not add human
+Production promotion requires explicit authorization for its target. Preserve historical release records. Do not add human
 approval gates, required reviewers or branch protections unless explicitly requested;
 use automated checks and advisory review.
 
