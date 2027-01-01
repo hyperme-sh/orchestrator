@@ -11,6 +11,8 @@ license-files = ["LICENSE", "NOTICE"]
 description = "Cross-host Hypermesh orchestrator. One lease per host, one stitched completion."
 dependencies = [
     "httpx>=0.28.0",
+    "starlette>=1.11.2",
+    "uvicorn>=0.58.0",
 ]
 
 [project.scripts]

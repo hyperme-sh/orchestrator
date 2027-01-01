@@ -4,7 +4,7 @@ Package version `0.1.0`. See [release policy](docs/release-policy.md) and
 [contributor guidance](AGENTS.md). Apache-2.0 LICENSE and NOTICE ship with the source
 and container. Historical tags and distributions remain intact.
 
-Orchestrator owns host-market pricing and timing. AIuditor owns audit, safety and
+For remote agents, Orchestrator [confirms host placement](docs/features/placement.md). AIuditor owns audit, safety and
 RBAC; conductor owns model routing and cost. The lease client here acquires
 capacity within AIuditor's allowed host set; it does not move money.
 
