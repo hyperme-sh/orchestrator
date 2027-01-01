@@ -44,7 +44,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Seconds to wait for a host ticket after a new lease (default 180)",
     )
-    parser.add_argument("--prepare-leases", action="store_true", help="Return ticketed leases as JSON without inference")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--serve-placements", metavar="PROJECT", help="Confirm host placements for one project")
+    parser.add_argument("--listen", default="127.0.0.1", help="Placement bind address behind internal TLS")
+    parser.add_argument("--port", type=int, default=8080, help="Placement HTTP port")
+    modes.add_argument("--prepare-leases", action="store_true", help="Return ticketed leases as JSON without inference")
     return parser
 
 
@@ -69,6 +73,13 @@ def main(argv: list[str] | None = None) -> int:
             message=args.message,
             ticket_wait_s=ticket_wait_s,
         )
+        if args.serve_placements is not None:
+            import uvicorn
+            from hypermesh_orchestrator.placement import create_app
+
+            app = create_app(config, args.serve_placements)
+            uvicorn.run(app, host=args.listen, port=args.port, access_log=False, proxy_headers=False)
+            return 0
         with httpx.Client(timeout=httpx.Timeout(30.0)) as client:
             if args.prepare_leases:
                 with acquire_leases(config, client=client) as leases:
